@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luxury Master Bedroom</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>body{margin:0}#panel{position:fixed;z-index:9999;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;font:13px system-ui,sans-serif;pointer-events:none}#panel button{pointer-events:auto;padding:8px 11px;border:1px solid #b79a6b;border-radius:6px;background:#2d261fdd;color:#f6eee0}[hidden]{display:none!important}#status{color:#fff;text-shadow:0 1px 3px #000;align-self:center}</style>
+</head>
+<body>
+<div id="panel"><span id="design"><button data-a="main">Main lights</button> <button data-a="bed">Bedside lights</button> <button data-a="led">LED strips</button> <button data-a="curtain">Curtains</button> <button data-a="beige">Beige wall</button> <button data-a="sage">Sage wall</button> <button data-a="reset">Reset</button></span><button id="enter">Enter VR</button><button id="exit" hidden>Exit VR</button><button id="reset" hidden>Recenter</button><span id="status"></span></div>
+<a-scene vr-mode-ui="enabled: false" background="color: #cfe0ea" light="defaultLightsEnabled: false" renderer="antialias: true; toneMapping: ACESFilmic; exposure: 1">
+  <a-camera id="view" position="0.8 1.55 0.35" rotation="-7 18 0" fov="75" look-controls="magicWindowTrackingEnabled: false" wasd-controls="acceleration: 12"></a-camera>
+</a-scene>
+<script>
+function build(scene){
+const T=AFRAME.THREE, R=scene.renderer, root=scene.object3D;
+R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
+/* ---------- procedural textures and PBR materials ---------- */
+function tex(base,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,512);draw(g);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t;}
+const rnd=Math.random;
+const grain=n=>g=>{for(let i=0;i<n;i++){g.fillStyle=rnd()<.5?'#ffffff18':'#00000014';g.fillRect(rnd()*512,rnd()*512,2,2);}};
+const wood=g=>{for(let i=0;i<220;i++){const x=rnd()*512;g.strokeStyle=rnd()<.6?'#2e180c44':'#c59a6c33';g.lineWidth=rnd()*3+.5;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+14,170,x-14,340,x,512);g.stroke();}};
+const veins=g=>{for(let i=0;i<14;i++){let x=rnd()*512,y=rnd()*512;g.strokeStyle='#8c7a6655';g.lineWidth=rnd()*2.5;g.beginPath();g.moveTo(x,y);for(let j=0;j<12;j++){x+=rnd()*50-15;y+=rnd()*40-20;g.lineTo(x,y);}g.stroke();}};
+function mat(color,rough=.8,o={}){return new T.MeshStandardMaterial({color,roughness:rough,metalness:0,...o});}
+function cloth(c,rep=3){const t=tex(c,grain(14000),rep,rep);return mat('#fff',.95,{map:t,bumpMap:t,bumpScale:.6});}
+const oakT=tex('#a98055',wood,3,3), walT=tex('#66452f',wood), marT=tex('#e9e2d6',veins), plaster=tex('#fff',grain(9000),3,2);
+const oak=mat('#fff',.5,{map:oakT}), walnut=mat('#fff',.4,{map:walT}), marble=mat('#fff',.15,{map:marT}),
+ wallM=mat('#d9cdbc',.95,{map:plaster,bumpMap:plaster,bumpScale:.4}), accent=wallM.clone(), ivory=cloth('#eee6d8'), taupe=cloth('#9b8773'), velvet=cloth('#b7a48c',5), linen=cloth('#d8c9b2'),
+ gold=mat('#c6a56d',.28,{metalness:.9}), black=mat('#24211e',.35), white=mat('#f3efe7',.9), leaf=mat('#4f7042',.75), leaf2=mat('#6f8c52',.8);
+const glow=(c='#ffd29a')=>mat('#fff1dc',.6,{emissive:c,emissiveIntensity:1.6});
+const ledM=glow(), lampM=glow('#e8b777'), downM=glow(), screen=glow('#4fb6c9');
+/* ---------- geometry helpers ---------- */
+function add(geo,m,x,y,z,parent=root){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o;}
+function B(w,h,d,x,y,z,m,r=0,p){const s=r?14:1,g=new T.BoxGeometry(w,h,d,s,s,s);
+ if(r){const a=g.attributes.position,n=g.attributes.normal,v=new T.Vector3(),c=new T.Vector3(),l=new T.Vector3(w/2-r,h/2-r,d/2-r),neg=l.clone().negate();
+  for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);c.copy(v).clamp(neg,l);v.sub(c).normalize();n.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(c);a.setXYZ(i,v.x,v.y,v.z);}}
+ return add(g,m,x,y,z,p);}
+const C=(a,b,h,x,y,z,m,p)=>add(new T.CylinderGeometry(a,b,h,32),m,x,y,z,p);
+const S=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=add(new T.SphereGeometry(r,20,14),m,x,y,z);o.scale.set(sx,sy,sz);return o;};
+/* ---------- shell: 5 x 3 x 4 m ---------- */
+B(5,.1,4,0,-.05,-2,oak);
+for(let x=-2.25;x<2.5;x+=.25)B(.004,.002,4,x,.001,-2,black);
+B(5,3,.1,0,1.5,-4,accent);
+B(.1,3,4,2.5,1.5,-2,wallM);
+B(.1,3,.85,-2.5,1.5,-3.575,wallM); B(.1,3,.9,-2.5,1.5,-.45,wallM);
+B(.1,.35,2.25,-2.5,2.825,-2.025,wallM);
+B(5.1,.1,4.1,0,3.05,-2,white);
+/* cove ceiling, skirting */
+for(const [w,d,x,z] of [[5,.3,0,-3.8],[.3,3.7,-2.3,-1.85],[.3,3.7,2.3,-1.85]])B(w,.08,d,x,2.91,z,white);
+B(4.3,.015,.025,0,2.93,-3.64,ledM); B(.025,.015,3.6,-2.14,2.93,-1.85,ledM); B(.025,.015,3.6,2.14,2.93,-1.85,ledM);
+B(4.9,.09,.02,0,.045,-3.94,white);
+for(const [z,d] of [[-3.575,.85],[-.45,.9]])B(.02,.09,d,-2.44,.045,z,white);
+B(.02,.09,2.55,2.44,.045,-2.66,white); B(.02,.09,.4,2.44,.045,-.2,white);
+/* feature wall: walnut slats, gold edges, art */
+B(3,2.3,.03,0,1.15,-3.935,walnut);
+for(let x=-1.45;x<=1.46;x+=.1)B(.045,2.3,.03,x,1.15,-3.905,walnut);
+for(const x of [-1.52,1.52])B(.025,2.3,.06,x,1.15,-3.92,gold);
+const art=tex('#e8dfcf',g=>{[['#b59a78',180,330,170],['#6d5a48',330,250,110],['#c6a56d',300,360,70]].forEach(([c,x,y,r])=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,Math.PI,0);g.fill();});grain(7000)(g);});
+B(1.25,.62,.03,0,1.98,-3.87,gold); B(1.19,.56,.01,0,1.98,-3.85,mat('#fff',.9,{map:art}));
+/* ---------- window, glass, garden ---------- */
+for(const z of [-3.15,-2.4,-1.65,-.9])B(.12,2.65,.045,-2.5,1.325,z,black);
+for(const y of [.03,2.63])B(.12,.06,2.25,-2.5,y,-2.025,black);
+const glass=add(new T.PlaneGeometry(2.25,2.6),new T.MeshPhysicalMaterial({color:'#dff2f4',roughness:.02,transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),-2.51,1.33,-2.025);
+glass.rotation.y=Math.PI/2; glass.castShadow=false;
+const view=tex('#b9d9ee',g=>{g.fillStyle='#8fae77';g.fillRect(0,300,512,212);for(let i=0;i<900;i++){g.fillStyle=['#55784a','#6f9158','#89a668','#47683f'][i%4];g.beginPath();g.arc(rnd()*512,265+rnd()*110,6+rnd()*17,0,7);g.fill();}});
+const sky=add(new T.PlaneGeometry(12,6),new T.MeshBasicMaterial({map:view}),-6,1.8,-2);sky.rotation.y=Math.PI/2;sky.castShadow=false;
+B(3.5,.05,9,-4.3,-.08,-2,mat('#6d8c4d',1));
+for(const [x,z,s] of [[-4.6,-3.4,1],[-5,-1.7,1.25],[-4.2,-.2,.8]]){C(.05,.08,1.3*s,x,.65*s,z,walnut).castShadow=false;
+ for(let i=0;i<22;i++)S((.16+rnd()*.14)*s,x+(rnd()-.5)*.8*s,(1.5+rnd()*.7)*s,z+(rnd()-.5)*.8*s,i%2?leaf:leaf2).castShadow=false;}
+for(let z=-5;z<1.5;z+=.32)S(.25,-3.7-rnd()*.15,.17,z,rnd()<.5?leaf:leaf2).castShadow=false;
+/* curtains with real folds */
+function curtain(z,w,x,m,folds){const g=new T.PlaneGeometry(w,2.75,90,20),a=g.attributes.position;
+ for(let i=0;i<a.count;i++){const u=a.getX(i)/w,y=a.getY(i);a.setZ(i,Math.sin(u*folds*6.283)*(.035+.012*(1-y/1.4))+Math.sin(u*31+y*2)*.005);}
+ g.computeVertexNormals();const o=add(g,m,x,1.39,z);o.rotation.y=Math.PI/2;return o;}
+const dark=cloth('#8d7964',2);dark.side=T.DoubleSide;
+const sheer=mat('#fffaf0',.9,{transparent:true,opacity:.38,side:T.DoubleSide,depthWrite:false});
+const curtains=[[-3.25,1],[-.8,-1]].map(([z,dir])=>{const d=curtain(z,.3,-2.32,dark,4),s=curtain(z+dir*.33,.42,-2.4,sheer,5);s.castShadow=false;return{d,s,z,dir};});
+for(const x of [-2.4,-2.32])B(.02,.025,2.75,x,2.775,-2.025,gold);
+/* ---------- king bed ---------- */
+B(1.9,.22,2.05,0,.17,-2.8,velvet,.05);
+for(const x of [-.85,.85])for(const z of [-3.7,-1.9])C(.035,.025,.06,x,.03,z,gold);
+for(let i=0;i<8;i++)B(.242,1.12,.13,-.85+i*.243,.85,-3.82,velvet,.06);
+B(1.82,.24,1.98,0,.39,-2.76,white,.09);
+const duvet=B(1.92,.14,1.45,0,.53,-2.52,ivory,.065), a=duvet.geometry.attributes.position;
+for(let i=0;i<a.count;i++)if(a.getY(i)>0)a.setY(i,a.getY(i)+Math.sin(a.getX(i)*13+a.getZ(i)*5)*.008+Math.sin(a.getZ(i)*19)*.005);
+duvet.geometry.computeVertexNormals();
+B(1.9,.07,.22,0,.615,-3.14,white,.035);
+B(1.96,.07,.5,0,.625,-2.08,taupe,.033);
+for(const x of [-1,1]){B(.025,.3,.5,x*.97,.47,-2.08,taupe,.012);
+ B(.72,.44,.17,x*.44,.77,-3.66,white,.08).rotation.x=-.22;
+ B(.62,.38,.16,x*.39,.75,-3.49,linen,.075).rotation.x=-.28;}
+B(.55,.27,.13,0,.72,-3.32,taupe,.06).rotation.x=-.3;
+B(2.1,.015,.02,0,1.45,-3.89,ledM); for(const x of [-1,1])B(.015,1.1,.02,x*.985,.9,-3.89,ledM);
+/* bench and rug */
+B(1.3,.14,.38,0,.4,-1.53,linen,.065);
+for(const x of [-.56,.56])for(const z of [-1.66,-1.4])C(.02,.014,.33,x,.175,z,gold);
+const rug=tex('#cbbba3',g=>{grain(22000)(g);g.strokeStyle='#8f7a62';g.lineWidth=8;g.strokeRect(24,24,464,464);g.lineWidth=2;g.strokeRect(46,46,420,420);});
+B(2.8,.012,2.3,0,.007,-2.15,mat('#fff',1,{map:rug,bumpMap:rug,bumpScale:1}));
+/* ---------- nightstands, lamps, sconces, outlets ---------- */
+const plate=(w,h,x,y,z,act)=>{const p=B(w,h,.014,x,y,z,gold,.005);p.userData.act=act;return p;};
+for(const s of [-1,1]){const x=s*1.21;
+ B(.46,.34,.42,x,.32,-3.68,walnut,.015); B(.49,.03,.45,x,.505,-3.67,marble,.008);
+ for(const y of [.24,.4]){B(.42,.14,.01,x,y,-3.465,oak);B(.13,.012,.018,x,y+.03,-3.452,gold);}
+ for(const dx of [-.19,.19])C(.015,.012,.15,x+dx,.075,-3.54,gold);
+ S(.075,x+s*.08,.6,-3.71,marble,1,1.15,1); C(.008,.008,.14,x+s*.08,.74,-3.71,gold);
+ C(.09,.13,.18,x+s*.08,.88,-3.71,lampM).castShadow=false;
+ B(.15,.02,.2,x-s*.11,.53,-3.6,taupe); B(.13,.02,.18,x-s*.11,.55,-3.6,linen);
+ C(.05,.05,.02,x,1.63,-3.87,gold).rotation.x=Math.PI/2; C(.04,.055,.17,x,1.66,-3.8,lampM).castShadow=false;
+ plate(.16,.09,x-s*.02,.72,-3.882); for(const dx of [-.045,.01])C(.015,.015,.004,x-s*.02+dx,.72,-3.874,black).rotation.x=Math.PI/2;
+ for(const y of [.735,.705])B(.022,.008,.004,x-s*.02+.055,y,-3.874,black);
+ plate(.17,.13,x,1.1,-3.882,'bed'); B(.14,.1,.004,x,1.1,-3.873,black); for(let i=0;i<3;i++)B(.028,.028,.003,x-.04+i*.04,1.1,-3.87,screen);}
+/* ---------- wardrobe ---------- */
+B(.56,2.5,1.8,2.17,1.25,-2.64,walnut);
+for(let i=0;i<4;i++){const z=-3.315+i*.45;B(.025,2.4,.435,1.877,1.26,z,oak,.006);B(.03,.6,.016,1.845,1.15,z+(i%2?-.17:.17),gold,.006);}
+B(.58,.03,1.82,2.17,2.515,-2.64,gold);
+/* ---------- door and controls ---------- */
+B(.03,2.2,1,2.435,1.1,-.9,white); B(.035,2.12,.9,2.415,1.06,-.9,oak);
+for(const y of [.6,1.55])B(.01,.75,.65,2.393,y,-.9,walnut);
+B(.05,.025,.14,2.37,1.02,-1.23,gold,.01);
+[['main',-1.66],['bed',-1.58],['led',-1.5]].forEach(([n,z])=>{const p=B(.014,.12,.072,2.442,1.1,z,gold,.005);p.userData.act=n;B(.012,.07,.035,2.432,1.1,z,black).userData.act=n;});
+const cs=B(.014,.1,.1,2.442,.93,-1.58,black,.005);cs.userData.act='curtain';for(const y of [.95,.91])B(.008,.012,.05,2.433,y,-1.58,gold).userData.act='curtain';
+B(.02,.14,.19,2.44,1.45,-1.57,black,.008);
+const temp=tex('#102a30',g=>{g.fillStyle='#bff4ff';g.font='180px sans-serif';g.textAlign='center';g.fillText('22°',256,320);});
+add(new T.PlaneGeometry(.16,.11),new T.MeshBasicMaterial({map:temp}),2.428,1.45,-1.57).rotation.y=-Math.PI/2;
+/* ---------- dressing table (no chair), plants, decor ---------- */
+B(.8,.05,.4,-1.95,.76,-3.72,marble,.012); B(.76,.12,.37,-1.95,.675,-3.73,walnut);
+B(.2,.012,.015,-1.95,.675,-3.537,gold);
+for(const x of [-2.31,-1.59])for(const z of [-3.87,-3.58])C(.016,.012,.62,x,.31,z,gold);
+const cube=new T.WebGLCubeRenderTarget(512), probe=new T.CubeCamera(.05,30,cube);probe.position.set(-1.95,1.45,-3.85);root.add(probe);
+const mirror=add(new T.CircleGeometry(.33,64),new T.MeshBasicMaterial({color:'#e8ecec',envMap:cube.texture,reflectivity:1}),-1.95,1.45,-3.925);
+add(new T.TorusGeometry(.345,.018,12,80),gold,-1.95,1.45,-3.925); add(new T.TorusGeometry(.375,.007,8,80),ledM,-1.95,1.45,-3.938);
+for(const [x,h,m] of [[-2.22,.13,glass.material],[-2.13,.09,gold],[-1.68,.17,white]])C(.03,.04,h,x,.785+h/2,-3.7,m);
+function plant(x,z,s){C(.16*s,.11*s,.32*s,x,.16*s,z,marble);for(let i=0;i<34;i++){const q=i*2.4,r=(.04+rnd()*.14)*s,l=S(.08*s,x+Math.cos(q)*r,(.4+rnd()*.6)*s,z+Math.sin(q)*r,i%2?leaf:leaf2,.55,.12,1);l.rotation.set(rnd()-.5,q,rnd()-.5);}}
+plant(1.93,-3.68,1.25);
+/* ---------- lighting (about 3000K) ---------- */
+root.add(new T.HemisphereLight('#f3f4ff','#8a6a50',.75));
+const sun=new T.DirectionalLight('#fff0d8',2.4);sun.position.set(-6,4,-1);sun.target.position.set(0,0,-2.3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});root.add(sun,sun.target);
+const groups={main:[],bed:[],led:[]}, on={main:true,bed:true,led:true}, mats={main:[downM],bed:[lampM],led:[ledM]};
+function point(g,x,y,z,i,d=4){const l=new T.PointLight('#ffc58a',i,d,2);l.position.set(x,y,z);root.add(l);groups[g].push(l);}
+for(const [x,z] of [[-1.3,-2.9],[1.3,-2.9],[-1.3,-1.1],[1.3,-1.1]]){C(.07,.07,.012,x,2.992,z,gold);C(.048,.048,.008,x,2.982,z,downM).castShadow=false;
+ const l=new T.SpotLight('#ffd1a0',7,5,.75,.7,2);l.position.set(x,2.93,z);l.target.position.set(x,0,z);l.castShadow=z<-2;l.shadow.bias=-.0005;root.add(l,l.target);groups.main.push(l);}
+for(const x of [-1.13,1.13])point('bed',x,.98,-3.55,1.1);
+point('led',0,1.65,-3.75,1); point('led',0,2.8,-3.2,1.2); point('led',-1.95,1.45,-3.72,.35,1.5);
+/* soft reflection environment */
+const env=new T.Scene();env.background=new T.Color('#8d8073');const pane=new T.Mesh(new T.PlaneGeometry(6,5),new T.MeshBasicMaterial({color:'#eef6ff'}));pane.position.set(-5,1,0);pane.rotation.y=Math.PI/2;env.add(pane);
+root.environment=new T.PMREMGenerator(R).fromScene(env,.05).texture;root.environmentIntensity=.4;
+const reflect=()=>{mirror.visible=false;probe.update(R,root);mirror.visible=true;};
+setTimeout(reflect,300);
+/* ---------- controls ---------- */
+let open=true;
+function act(n){
+ if(groups[n]){on[n]=!on[n];}
+ if(n==='curtain')open=!open;
+ if(n==='beige')accent.color.set('#d9cdbc');
+ if(n==='sage')accent.color.set('#a8b49c');
+ if(n==='reset'){Object.keys(on).forEach(k=>on[k]=true);open=true;accent.color.set('#d9cdbc');}
+ for(const k in groups){groups[k].forEach(l=>l.visible=on[k]);mats[k].forEach(m=>m.emissiveIntensity=on[k]?1.6:0);}
+ curtains.forEach(({d,s,z,dir})=>{const k=open?1:3.9;d.scale.x=open?1:3.9;d.position.z=z+dir*.15*(k-1);s.scale.x=open?1:2.7;s.position.z=z+dir*(open?.33:.55);});
+ sun.intensity=open?2.4:.15;
+ reflect();
+}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+const ray=new T.Raycaster(),p=new T.Vector2();let down=[0,0];
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+ const r=R.domElement.getBoundingClientRect();p.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(p,scene.camera);
+ const h=ray.intersectObjects(root.children,true).find(i=>i.object.isMesh);if(h&&h.object.userData.act)act(h.object.userData.act);});
+}
+/* ---------- phone VR (split screen) ---------- */
+const scene=document.querySelector('a-scene'), view=document.querySelector('#view');
+const enter=document.querySelector('#enter'), exit=document.querySelector('#exit'), reset=document.querySelector('#reset'), status=document.querySelector('#status');
+function start(){
+ build(scene);
+ const T=AFRAME.THREE, renderer=scene.renderer, stereo=new T.StereoCamera();
+ stereo.eyeSep=0.064; stereo.aspect=0.5;
+ const original=renderer.render.bind(renderer), size=new T.Vector2();
+ let active=false, saved, raw=null, reference=null;
+ const euler=new T.Euler(), q=new T.Quaternion(), z=new T.Vector3(0,0,1), fix=new T.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
+ const rad=T.MathUtils.degToRad;
+ function orientation(e){
+  if(e.alpha==null||e.beta==null||e.gamma==null)return;
+  const angle=screen.orientation?.angle ?? window.orientation ?? 0;
+  euler.set(rad(e.beta),rad(e.alpha),-rad(e.gamma),'YXZ');
+  raw=new T.Quaternion().setFromEuler(euler).multiply(fix).multiply(q.setFromAxisAngle(z,-rad(angle)));
+  if(!reference){reference=raw.clone();status.textContent='Tracking active';}
+  view.object3D.quaternion.copy(saved.rotation).multiply(reference.clone().invert().multiply(raw));
+ }
+ renderer.render=function(world,camera){
+  if(!active || camera!==scene.camera)return original(world,camera);
+  camera.updateMatrixWorld(true); stereo.update(camera);
+  renderer.getSize(size); const w=Math.floor(size.x/2), h=size.y;
+  renderer.setScissorTest(true);
+  renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);original(world,stereo.cameraL);
+  renderer.setViewport(w,0,size.x-w,h);renderer.setScissor(w,0,size.x-w,h);original(world,stereo.cameraR);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,h);
+ };
+ enter.onclick=async()=>{
+  if(!window.isSecureContext){status.textContent='Use HTTPS for sensors';return;}
+  if(!window.DeviceOrientationEvent){status.textContent='Orientation unavailable';return;}
+  try{if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted'){status.textContent='Permission denied';return;}}catch(e){status.textContent='Sensor permission failed';return;}
+  saved={rotation:view.object3D.quaternion.clone()}; reference=null;raw=null;
+  view.setAttribute('look-controls','enabled',false);view.setAttribute('wasd-controls','enabled',false);
+  active=true;document.querySelector('#design').hidden=true;enter.hidden=true;exit.hidden=false;reset.hidden=false;status.textContent='Waiting for sensor data; hold phone horizontally';
+  window.addEventListener('deviceorientation',orientation);
+ };
+ reset.onclick=()=>{if(raw)reference=raw.clone();};
+ exit.onclick=()=>{active=false;window.removeEventListener('deviceorientation',orientation);view.object3D.quaternion.copy(saved.rotation);view.setAttribute('look-controls','enabled',true);view.setAttribute('wasd-controls','enabled',true);document.querySelector('#design').hidden=false;enter.hidden=false;exit.hidden=true;reset.hidden=true;status.textContent='Normal view';};
+}
+if(scene.hasLoaded)start();else scene.addEventListener('loaded',start);
+</script>
+</body>
+</html>
